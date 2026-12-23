@@ -1,0 +1,170 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, ArrowUp, BookOpen, ChevronDown,
+  CircleHelp, Fingerprint, LockKeyhole, Menu, MessageCircle,
+  PanelLeftClose, Plus, RotateCcw, Sparkles, ThumbsUp, ThumbsDown, Sun, Moon } from "lucide-react";
+import { Orbit } from "./orbit";
+import type { ChatResult, Conversation, Message } from "@/lib/types";
+import { logout } from "@/app/login/actions";
+
+const id = () => crypto.randomUUID();
+
+function Brand() {
+  return <div className="brand"><span className="brand-mark"><span /><span /><span /></span><span>Emora<span className="brand-dot">.</span></span></div>;
+}
+
+export function Studio() {
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [active, setActive] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [panel, setPanel] = useState<"privacy" | "about" | null>(null);
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
+  useEffect(() => {
+    const saved = localStorage.getItem("emora-theme");
+    if (saved === "dark" || saved === "light") setTheme(saved);
+  }, []);
+  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  function changeTheme() {
+    const next = theme === "light" ? "dark" : "light";
+    setTheme(next); localStorage.setItem("emora-theme", next);
+  }
+  const [mobileNav, setMobileNav] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const contentArea = useRef<HTMLDivElement>(null);
+  const current = conversations.find(c => c.id === active);
+  const messages = current?.messages ?? [];
+  useEffect(() => {
+    if (active && !panel) contentArea.current?.scrollTo({ top: contentArea.current.scrollHeight, behavior: "smooth" });
+  }, [active, panel, messages.length, busy]);
+  function rate(mid: string, rating: "helpful" | "not_helpful") {
+    setConversations(prev => prev.map(c => c.id !== active ? c : { ...c, messages: c.messages.map(m =>
+      m.id !== mid ? m : { ...m, feedback: m.feedback === rating ? undefined : rating }) }));
+  }
+
+  function newChat() {
+    if (busy) return;
+    setActive(null); setDraft(""); setError(""); setPanel(null); setMobileNav(false);
+    setTimeout(() => input.current?.focus(), 0);
+  }
+  async function send() {
+    const content = draft.trim();
+    if (!content || busy) return;
+    const cid = active ?? id();
+    const user: Message = { id: id(), role: "user", content };
+    const prior = messages;
+    const next = [...prior, user];
+    setConversations(prev => active
+      ? prev.map(c => c.id === cid ? { ...c, messages: next } : c)
+      : [{ id: cid, title: content.slice(0, 45), messages: next }, ...prev]);
+    setActive(cid); setDraft(""); setError(""); setBusy(true);
+    try {
+      const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: content,
+          history: prior.slice(-20).map(({ role, content }) => ({ role, content: content.slice(0, 8000) })),
+          feedback: prior.filter(m => m.feedback).slice(-10).map(m => ({ response: m.content.slice(0, 8000), rating: m.feedback })) }) });
+      if (!res.ok) throw new Error("Emora can’t reach its AI model right now. Please try again.");
+      const result: ChatResult = await res.json();
+      const reply: Message = { id: id(), role: "assistant", content: result.response, result };
+      setConversations(prev => prev.map(c => c.id === cid ? { ...c, messages: [...next, reply] } : c));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+      // Restore the draft so a failed request can be retried without duplication.
+      setConversations(prev => prev.map(c => c.id === cid ? { ...c, messages: prior } : c).filter(c => c.messages.length));
+      if (!prior.length) setActive(null);
+      setDraft(content);
+    } finally { setBusy(false); }
+  }
+  function openPanel(p: "privacy" | "about") { setPanel(p); setMobileNav(false); }
+
+  return <div className="shell">
+    {mobileNav && <button className="nav-scrim" aria-label="Close navigation" onClick={() => setMobileNav(false)} />}
+    <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
+      <div className="sidebar-top"><Brand /><button className="mobile-close icon-button" aria-label="Close navigation" onClick={() => setMobileNav(false)}><PanelLeftClose size={19} /></button></div>
+      <div className="workspace-label">WORKSPACE</div>
+      <button className="new-button" onClick={newChat} disabled={busy}><Plus size={18} /> New conversation</button>
+      <div className="history-label">CONVERSATIONS</div>
+      <div className="history-list">
+        {conversations.length === 0 ? <p className="empty-history">Your conversations will appear here.</p> :
+          conversations.map(c => <button key={c.id} className={active === c.id ? "history-active" : ""} disabled={busy}
+            onClick={() => { setActive(c.id); setPanel(null); setError(""); setMobileNav(false); }}><MessageCircle size={15} /><span>{c.title}</span></button>)}
+      </div>
+      <div className="sidebar-bottom">
+        <button className="workspace-profile" onClick={() => openPanel("privacy")}>
+          <span className="profile-icon"><Fingerprint size={21} /></span>
+          <span><strong>Local workspace</strong><small>Session controls</small></span><ChevronDown size={15} />
+        </button>
+      </div>
+    </aside>
+    <main className="main">
+      <header className="topbar">
+        <div className="breadcrumb"><button className="menu-button icon-button" aria-label="Open navigation" onClick={() => setMobileNav(true)}><Menu size={20} /></button><strong>Emora Chat</strong></div>
+        <div className="top-actions"><button className="theme-button" onClick={changeTheme} aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}>{theme === "light" ? <Moon size={17} /> : <Sun size={17} />}</button>
+          <button className="session-badge" onClick={() => openPanel("privacy")}><span className="status-dot" /> Session only</button></div>
+      </header>
+      <div className="content" ref={contentArea}>
+        {!panel && <>
+          {messages.length === 0 ? <>
+            <section className="hero">
+              <div className="hero-art"><Orbit /></div>
+              <div className="hero-copy">
+                <div className="eyebrow"><span className="eyebrow-line" /> EMORA</div>
+                <h1>What’s on<br /><em>your mind?</em></h1>
+                <p>Talk through a thought, a feeling, or a situation. We’ll take it from there.</p>
+              </div>
+            </section>
+          </> : <section className="thread">
+            <div className="thread-heading"><div className="overline">CONVERSATION</div><h1>{current?.title}</h1></div>
+            {messages.map(m => <article className={`message message-${m.role}`} key={m.id}>
+              <div className="message-avatar">{m.role === "assistant" ? <Sparkles size={17} /> : <Fingerprint size={17} />}</div>
+              <div className="message-body"><div className="message-name">{m.role === "assistant" ? "Emora" : "You"}</div>
+                <p>{m.content}</p>
+                {m.result && m.result.lookup_status !== "not_requested" && <div className="source-list">
+                  <strong>Public research · {m.result.lookup_status === "partial" ? "Some sources unavailable" : m.result.lookup_status === "unavailable" ? "Unavailable" : "Search complete"}</strong>
+                  {m.result.sources?.length ? <ol>{m.result.sources.map((s, i) =>
+                    <li key={`${s.url}-${i}`}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a><small>{s.publisher}{s.published ? ` · ${s.published}` : ""}</small></li>)}</ol>
+                    : <p>No matching sources were returned.</p>}
+                </div>}
+                {m.result && <div className="message-actions">
+                  <button className={`rate-button ${m.feedback === "helpful" ? "rated" : ""}`} aria-label="Helpful response" aria-pressed={m.feedback === "helpful"} onClick={() => rate(m.id, "helpful")}><ThumbsUp size={15} /></button>
+                  <button className={`rate-button ${m.feedback === "not_helpful" ? "rated" : ""}`} aria-label="Response needs improvement" aria-pressed={m.feedback === "not_helpful"} onClick={() => rate(m.id, "not_helpful")}><ThumbsDown size={15} /></button>
+                </div>}
+              </div>
+            </article>)}
+            {busy && <div className="thinking"><span className="pulse" /> Considering the context…</div>}
+          </section>}
+          <div className="composer-wrap">
+            {error && <div className="error" role="alert">{error}</div>}
+            <form className="composer" onSubmit={e => { e.preventDefault(); void send(); }}>
+              <textarea ref={input} value={draft} maxLength={8000} rows={2} placeholder="Share what’s on your mind…"
+                aria-label="Your message" onChange={e => setDraft(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
+              <div className="composer-footer"><span className="composer-hint">Enter to send · Shift + Enter for a new line</span>
+                <button className="send-button" type="submit" disabled={!draft.trim() || busy} aria-label="Send message"><ArrowUp size={20} /></button></div>
+            </form>
+            <div className="composer-note"><span /><button onClick={() => openPanel("about")}><CircleHelp size={14} /> About Emora</button></div>
+          </div>
+        </>}
+        {panel && <section className="detail-panel">
+          <button className="back-button" onClick={() => setPanel(null)}><ArrowRight size={15} /> Back to conversation</button>
+          {panel === "privacy" && <>
+            <div className="detail-icon"><LockKeyhole size={23} /></div><div className="overline">PRIVACY</div><h1>Session controls</h1>
+            <p className="detail-intro">Conversation history stays in this page’s memory until you reload or clear it. Messages are sent to the configured model provider to generate responses.</p>
+            <div className="detail-box">
+              <div className="detail-row"><span>Long-term memory</span><strong>Not enabled</strong></div>
+              <button className="outline-button" disabled={busy} onClick={() => { setConversations([]); setActive(null); setDraft(""); setError(""); setPanel(null); }}><RotateCcw size={16} /> Clear session history</button>
+              <form action={logout}><button className="outline-button" type="submit" disabled={busy}>End workspace session</button></form>
+            </div>
+          </>}
+          {panel === "about" && <>
+            <div className="detail-icon"><BookOpen size={23} /></div><div className="overline">ABOUT</div><h1>Emora Studio</h1>
+            <p className="detail-intro">An experimental conversation workspace built around contextual interpretation and adaptive response strategies.</p>
+            <div className="detail-box">Emora can misinterpret language. It does not know your internal emotional state and cannot diagnose or provide professional mental health care.</div>
+          </>}
+        </section>}
+      </div>
+    </main>
+  </div>;
+}
