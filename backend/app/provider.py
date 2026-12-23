@@ -48,6 +48,8 @@ class OllamaProvider:
         if not self.settings.model:
             raise ProviderError("Model provider is not configured")
         body = {"model": self.settings.model, "messages": messages, "stream": False}
+        if self.settings.model.lower().split(":")[0] == "qwen3":
+            body["think"] = False
         if schema:
             body["format"] = schema
         try:

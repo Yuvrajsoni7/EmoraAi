@@ -15,7 +15,7 @@ async def test_local_provider_sends_schema(monkeypatch):
 
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: original_client(
         transport=httpx.MockTransport(transport), **kwargs))
-    provider = create_provider(Settings(provider="ollama", model="test-model"))
+    provider = create_provider(Settings(provider="ollama", model="qwen3:4b"))
     assert isinstance(provider, OllamaProvider)
     result = await provider.generate([{"role": "user", "content": "Hello"}], {"type": "object"})
     assert result == '{"answer":"ok"}'
@@ -24,6 +24,7 @@ async def test_local_provider_sends_schema(monkeypatch):
     assert requests[0].url.path == "/api/chat"
     assert body["format"] == {"type": "object"}
     assert body["stream"] is False
+    assert body["think"] is False
 
 
 async def test_local_provider_requires_model():
