@@ -1,4 +1,5 @@
 import json
+import re
 from collections.abc import AsyncIterator
 
 from .knowledge import retrieve_public
@@ -26,6 +27,13 @@ async def stream_reply(provider: Provider, request: ChatRequest) -> AsyncIterato
     safety = immediate_safety_response(request.message)
     if safety:
         yield event("delta", text=safety)
+        yield event("done", sources=[], lookup_status="not_requested")
+        return
+    # A standalone greeting needs no model load or reasoning pass.
+    if not request.history and not request.public_topic and re.fullmatch(
+        r"(hi|hey|hello)[!,.\s]*", request.message.strip(), re.IGNORECASE
+    ):
+        yield event("delta", text="Hey! What’s on your mind?")
         yield event("done", sources=[], lookup_status="not_requested")
         return
     sources, status = (await retrieve_public(request.public_topic)

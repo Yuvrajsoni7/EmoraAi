@@ -6,11 +6,12 @@ import time
 import httpx
 
 sys.stdout.reconfigure(encoding="utf-8")
+message = sys.argv[1] if len(sys.argv) > 1 else "hi"
 start = time.monotonic()
 first = None
 parts = []
 with httpx.Client(timeout=370, trust_env=False) as client:
-    with client.stream("POST", "http://127.0.0.1:3001/api/chat", json={"message": "hi"}) as response:
+    with client.stream("POST", "http://127.0.0.1:3001/api/chat", json={"message": message}) as response:
         print("HTTP", response.status_code, flush=True)
         response.raise_for_status()
         for line in response.iter_lines():

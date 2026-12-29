@@ -15,3 +15,4 @@ node_modules/
 frontend/next-env.d.ts
 .vercel/
 evaluation-results/
+vendor/deepseek/

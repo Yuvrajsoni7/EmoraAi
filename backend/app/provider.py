@@ -5,6 +5,7 @@ from typing import Protocol
 import httpx
 
 from .config import Settings
+from .model_text import AnswerFilter
 
 
 class ProviderError(Exception):
@@ -74,9 +75,10 @@ class OllamaProvider:
         if not self.settings.model:
             raise ProviderError("Model provider is not configured")
         body = {"model": self.settings.model, "messages": messages, "stream": True, "keep_alive": "30m"}
-        if self.settings.model.lower().split(":")[0] == "qwen3":
+        if self.settings.model.lower().split(":")[0] in {"qwen3", "deepseek-r1"}:
             body["think"] = False
         try:
+            answer_filter = AnswerFilter()
             async with httpx.AsyncClient(timeout=self.settings.timeout) as client:
                 async with client.stream("POST", self.settings.ollama_url.rstrip("/") + "/api/chat", json=body) as result:
                     result.raise_for_status()
@@ -88,8 +90,13 @@ class OllamaProvider:
                             raise ProviderError("Local model unavailable")
                         content = chunk.get("message", {}).get("content")
                         if content:
-                            yield content
+                            visible = answer_filter.feed(content)
+                            if visible:
+                                yield visible
                         if chunk.get("done"):
+                            tail = answer_filter.feed("", final=True)
+                            if tail:
+                                yield tail
                             return
             raise ProviderError("Model stream ended unexpectedly")
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:

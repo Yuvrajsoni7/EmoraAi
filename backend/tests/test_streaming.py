@@ -29,5 +29,12 @@ async def test_stream_returns_incremental_text_with_context():
 
 
 async def test_stream_reports_provider_failure():
-    events = [json.loads(line) async for line in stream_reply(StreamingProvider(fail=True), ChatRequest(message="Hi"))]
+    events = [json.loads(line) async for line in stream_reply(StreamingProvider(fail=True), ChatRequest(message="Help me reflect"))]
     assert events[0]["type"] == "error"
+
+
+async def test_standalone_greeting_does_not_wait_for_model():
+    provider = StreamingProvider(fail=True)
+    events = [json.loads(line) async for line in stream_reply(provider, ChatRequest(message="Hi!"))]
+    assert [e["type"] for e in events] == ["delta", "done"]
+    assert provider.messages is None
