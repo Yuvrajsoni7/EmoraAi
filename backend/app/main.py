@@ -1,14 +1,42 @@
 from secrets import compare_digest
 import os
+import asyncio
+from contextlib import asynccontextmanager
+
+import httpx
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import StreamingResponse
 
 from .config import Settings
 from .intelligence import IntelligenceEngine
 from .provider import create_provider, ProviderError
 from .schemas import ChatRequest, ChatResponse
+from .streaming import stream_reply
 
-app = FastAPI(title="Emotional Intelligence API", version="0.1.0")
+async def warm_local_model():
+    settings = Settings()
+    if settings.provider != "ollama" or not settings.model:
+        return
+    try:
+        async with httpx.AsyncClient(timeout=300, trust_env=False) as client:
+            response = await client.post(settings.ollama_url.rstrip("/") + "/api/generate",
+                json={"model": settings.model, "keep_alive": "30m", "stream": False})
+            response.raise_for_status()
+    except httpx.HTTPError:
+        # Chat can still retry normally if the local service starts later.
+        pass
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    warmup = asyncio.create_task(warm_local_model()) if os.environ.get("PYTEST_CURRENT_TEST") is None else None
+    yield
+    if warmup and not warmup.done():
+        warmup.cancel()
+
+
+app = FastAPI(title="Emotional Intelligence API", version="0.1.0", lifespan=lifespan)
 
 
 def get_engine() -> IntelligenceEngine:
@@ -37,3 +65,10 @@ async def chat(request: ChatRequest, engine: IntelligenceEngine = Depends(get_en
         return await engine.respond(request)
     except ProviderError as exc:
         raise HTTPException(status_code=503, detail="Model service unavailable") from exc
+
+
+@app.post("/api/chat/stream", dependencies=[Depends(require_backend_access)])
+async def chat_stream(request: ChatRequest):
+    return StreamingResponse(stream_reply(create_provider(Settings()), request),
+                             media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-cache"})

@@ -1,3 +1,5 @@
+import json
+from collections.abc import AsyncIterator
 from typing import Protocol
 
 import httpx
@@ -11,11 +13,35 @@ class ProviderError(Exception):
 
 class Provider(Protocol):
     async def generate(self, messages: list[dict[str, str]], schema: dict | None = None) -> str: ...
+    def stream(self, messages: list[dict[str, str]]) -> AsyncIterator[str]: ...
 
 
 class OpenAIProvider:
     def __init__(self, settings: Settings):
         self.settings = settings
+
+    async def stream(self, messages: list[dict[str, str]]) -> AsyncIterator[str]:
+        if not self.settings.api_key.get_secret_value() or not self.settings.model:
+            raise ProviderError("Model provider is not configured")
+        try:
+            async with httpx.AsyncClient(timeout=self.settings.timeout) as client:
+                async with client.stream("POST", self.settings.base_url.rstrip("/") + "/chat/completions",
+                    headers={"Authorization": "Bearer " + self.settings.api_key.get_secret_value()},
+                    json={"model": self.settings.model, "messages": messages, "stream": True}) as result:
+                    result.raise_for_status()
+                    async for line in result.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        data = line[5:].strip()
+                        if data == "[DONE]":
+                            return
+                        chunk = json.loads(data)
+                        content = chunk["choices"][0].get("delta", {}).get("content")
+                        if content:
+                            yield content
+            raise ProviderError("Model stream ended unexpectedly")
+        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
+            raise ProviderError("Model provider unavailable") from exc
 
     async def generate(self, messages: list[dict[str, str]], schema: dict | None = None) -> str:
         if not self.settings.api_key.get_secret_value() or not self.settings.model:
@@ -43,6 +69,31 @@ class OpenAIProvider:
 class OllamaProvider:
     def __init__(self, settings: Settings):
         self.settings = settings
+
+    async def stream(self, messages: list[dict[str, str]]) -> AsyncIterator[str]:
+        if not self.settings.model:
+            raise ProviderError("Model provider is not configured")
+        body = {"model": self.settings.model, "messages": messages, "stream": True, "keep_alive": "30m"}
+        if self.settings.model.lower().split(":")[0] == "qwen3":
+            body["think"] = False
+        try:
+            async with httpx.AsyncClient(timeout=self.settings.timeout) as client:
+                async with client.stream("POST", self.settings.ollama_url.rstrip("/") + "/api/chat", json=body) as result:
+                    result.raise_for_status()
+                    async for line in result.aiter_lines():
+                        if not line:
+                            continue
+                        chunk = json.loads(line)
+                        if chunk.get("error"):
+                            raise ProviderError("Local model unavailable")
+                        content = chunk.get("message", {}).get("content")
+                        if content:
+                            yield content
+                        if chunk.get("done"):
+                            return
+            raise ProviderError("Model stream ended unexpectedly")
+        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
+            raise ProviderError("Local model unavailable") from exc
 
     async def generate(self, messages: list[dict[str, str]], schema: dict | None = None) -> str:
         if not self.settings.model:

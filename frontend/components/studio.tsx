@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUp, BookOpen, ChevronDown,
+import { ArrowRight, ArrowUp, BookOpen, ChevronDown, Square,
   CircleHelp, Fingerprint, LockKeyhole, Menu, MessageCircle,
   PanelLeftClose, Plus, RotateCcw, Sparkles, ThumbsUp, ThumbsDown, Sun, Moon } from "lucide-react";
 import { Orbit } from "./orbit";
@@ -33,12 +33,22 @@ export function Studio() {
   }
   const [mobileNav, setMobileNav] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
+  const pending = useRef<AbortController | null>(null);
   const contentArea = useRef<HTMLDivElement>(null);
+  const followReply = useRef(true);
   const current = conversations.find(c => c.id === active);
   const messages = current?.messages ?? [];
   useEffect(() => {
     if (active && !panel) contentArea.current?.scrollTo({ top: contentArea.current.scrollHeight, behavior: "smooth" });
   }, [active, panel, messages.length, busy]);
+  const lastContent = messages.at(-1)?.content;
+  useEffect(() => {
+    if (!busy || !followReply.current) return;
+    const frame = requestAnimationFrame(() => {
+      if (contentArea.current) contentArea.current.scrollTop = contentArea.current.scrollHeight;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [lastContent, busy]);
   function rate(mid: string, rating: "helpful" | "not_helpful") {
     setConversations(prev => prev.map(c => c.id !== active ? c : { ...c, messages: c.messages.map(m =>
       m.id !== mid ? m : { ...m, feedback: m.feedback === rating ? undefined : rating }) }));
@@ -53,6 +63,7 @@ export function Studio() {
     const content = draft.trim();
     if (!content || busy) return;
     const cid = active ?? id();
+    followReply.current = true;
     const user: Message = { id: id(), role: "user", content };
     const prior = messages;
     const next = [...prior, user];
@@ -60,22 +71,55 @@ export function Studio() {
       ? prev.map(c => c.id === cid ? { ...c, messages: next } : c)
       : [{ id: cid, title: content.slice(0, 45), messages: next }, ...prev]);
     setActive(cid); setDraft(""); setError(""); setBusy(true);
+    const controller = new AbortController();
+    pending.current = controller;
+    const replyId = id();
+    let received = "";
+    const updateReply = (result?: ChatResult) => {
+      const reply: Message = { id: replyId, role: "assistant", content: received, result };
+      setConversations(prev => prev.map(c => c.id === cid ? { ...c, messages: [...next, reply] } : c));
+    };
     try {
-      const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+      const res = await fetch("/api/chat", { method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: content,
           history: prior.slice(-20).map(({ role, content }) => ({ role, content: content.slice(0, 8000) })),
           feedback: prior.filter(m => m.feedback).slice(-10).map(m => ({ response: m.content.slice(0, 8000), rating: m.feedback })) }) });
       if (!res.ok) throw new Error("Emora can’t reach its AI model right now. Please try again.");
-      const result: ChatResult = await res.json();
-      const reply: Message = { id: id(), role: "assistant", content: result.response, result };
-      setConversations(prev => prev.map(c => c.id === cid ? { ...c, messages: [...next, reply] } : c));
+      if (!res.body) throw new Error("Emora returned an empty response.");
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let done = false;
+      while (true) {
+        const part = await reader.read();
+        buffer += decoder.decode(part.value, { stream: !part.done });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const event = JSON.parse(line);
+          if (event.type === "error") throw new Error(event.detail);
+          if (event.type === "delta") {
+            received += event.text;
+            updateReply();
+          }
+          if (event.type === "done") {
+            done = true;
+            updateReply({ response: received, sources: event.sources, lookup_status: event.lookup_status });
+          }
+        }
+        if (part.done) break;
+      }
+      if (!done) throw new Error("The response was interrupted. Please try again.");
     } catch (e) {
+      if (controller.signal.aborted) return;
       setError(e instanceof Error ? e.message : "Something went wrong.");
+      if (received) return;
       // Restore the draft so a failed request can be retried without duplication.
       setConversations(prev => prev.map(c => c.id === cid ? { ...c, messages: prior } : c).filter(c => c.messages.length));
       if (!prior.length) setActive(null);
       setDraft(content);
-    } finally { setBusy(false); }
+    } finally { pending.current = null; setBusy(false); }
   }
   function openPanel(p: "privacy" | "about") { setPanel(p); setMobileNav(false); }
 
@@ -104,7 +148,10 @@ export function Studio() {
         <div className="top-actions"><button className="theme-button" onClick={changeTheme} aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}>{theme === "light" ? <Moon size={17} /> : <Sun size={17} />}</button>
           <button className="session-badge" onClick={() => openPanel("privacy")}><span className="status-dot" /> Session only</button></div>
       </header>
-      <div className="content" ref={contentArea}>
+      <div className="content" ref={contentArea} onScroll={e => {
+        const el = e.currentTarget;
+        followReply.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
+      }}>
         {!panel && <>
           {messages.length === 0 ? <>
             <section className="hero">
@@ -133,7 +180,8 @@ export function Studio() {
                 </div>}
               </div>
             </article>)}
-            {busy && <div className="thinking"><span className="pulse" /> Considering the context…</div>}
+            {busy && <div className="thinking" role="status"><span className="typing-dots"><i /><i /><i /></span>
+              {messages.at(-1)?.role === "assistant" ? "Emora is replying" : "Emora is connecting"}</div>}
           </section>}
           <div className="composer-wrap">
             {error && <div className="error" role="alert">{error}</div>}
@@ -142,7 +190,8 @@ export function Studio() {
                 aria-label="Your message" onChange={e => setDraft(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
               <div className="composer-footer"><span className="composer-hint">Enter to send · Shift + Enter for a new line</span>
-                <button className="send-button" type="submit" disabled={!draft.trim() || busy} aria-label="Send message"><ArrowUp size={20} /></button></div>
+                {busy ? <button className="send-button" type="button" onClick={() => pending.current?.abort()} aria-label="Stop response"><Square size={16} fill="currentColor" /></button>
+                  : <button className="send-button" type="submit" disabled={!draft.trim()} aria-label="Send message"><ArrowUp size={20} /></button>}</div>
             </form>
             <div className="composer-note"><span /><button onClick={() => openPanel("about")}><CircleHelp size={14} /> About Emora</button></div>
           </div>

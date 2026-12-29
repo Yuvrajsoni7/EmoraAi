@@ -13,11 +13,14 @@ export async function POST(request: Request) {
     if (body.length > 500000) return NextResponse.json({ detail: "Request too large." }, { status: 413 });
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (process.env.BACKEND_ACCESS_KEY) headers["X-Backend-Key"] = process.env.BACKEND_ACCESS_KEY;
-    const result = await fetch(base.replace(/\/$/, "") + "/api/chat", {
+    const result = await fetch(base.replace(/\/$/, "") + "/api/chat/stream", {
       method: "POST", headers, body, cache: "no-store", signal: AbortSignal.timeout(360000),
     });
     if (!result.ok) return NextResponse.json({ detail: "The intelligence service is unavailable. Please try again." }, { status: result.status >= 500 ? 503 : 400 });
-    return NextResponse.json(await result.json());
+    return new Response(result.body, { headers: {
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+    } });
   } catch {
     return NextResponse.json({ detail: "Could not reach the intelligence service." }, { status: 503 });
   }
