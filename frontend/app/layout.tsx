@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./nocturne.css";
 
 export const metadata: Metadata = {
   title: "Emora — Emotional Intelligence Studio",

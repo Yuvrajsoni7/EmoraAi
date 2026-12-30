@@ -23,13 +23,13 @@ export function Studio() {
   const [panel, setPanel] = useState<"privacy" | "about" | null>(null);
   const [theme, setTheme] = useState<"light" | "dark">("dark");
   useEffect(() => {
-    const saved = localStorage.getItem("emora-theme");
+    const saved = localStorage.getItem("emora-nocturne-theme");
     if (saved === "dark" || saved === "light") setTheme(saved);
   }, []);
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   function changeTheme() {
     const next = theme === "light" ? "dark" : "light";
-    setTheme(next); localStorage.setItem("emora-theme", next);
+    setTheme(next); localStorage.setItem("emora-nocturne-theme", next);
   }
   const [mobileNav, setMobileNav] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -142,7 +142,12 @@ export function Studio() {
         </button>
       </div>
     </aside>
-    <main className="main">
+    <main className="main" onPointerMove={e => {
+      if (e.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const bounds = e.currentTarget.getBoundingClientRect();
+      e.currentTarget.style.setProperty("--pointer-x", `${e.clientX - bounds.left}px`);
+      e.currentTarget.style.setProperty("--pointer-y", `${e.clientY - bounds.top}px`);
+    }}>
       <header className="topbar">
         <div className="breadcrumb"><button className="menu-button icon-button" aria-label="Open navigation" onClick={() => setMobileNav(true)}><Menu size={20} /></button><strong>Emora Chat</strong></div>
         <div className="top-actions"><button className="theme-button" onClick={changeTheme} aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}>{theme === "light" ? <Moon size={17} /> : <Sun size={17} />}</button>
@@ -157,8 +162,8 @@ export function Studio() {
             <section className="hero">
               <div className="hero-art"><Orbit /></div>
               <div className="hero-copy">
-                <div className="eyebrow"><span className="eyebrow-line" /> EMORA</div>
-                <h1>What’s on<br /><em>your mind?</em></h1>
+                <div className="eyebrow"><span className="eyebrow-line" /> EMORA INTELLIGENCE <span className="eyebrow-line" /></div>
+                <h1>What’s on <em>your mind?</em></h1>
                 <p>Talk through a thought, a feeling, or a situation. We’ll take it from there.</p>
               </div>
             </section>
