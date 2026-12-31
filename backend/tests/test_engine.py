@@ -3,7 +3,8 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from app.intelligence import IntelligenceEngine, immediate_safety_response, select_strategy
+from app.intelligence import IntelligenceEngine, select_strategy
+from app.safety import has_immediate_safety_cue
 from app.main import app, get_engine
 from app.provider import ProviderError
 from app.schemas import ChatRequest, Plan
@@ -70,23 +71,23 @@ async def test_feedback_and_safety_are_used():
     plan["safety"]["risk"] = "immediate"
     provider = FakeProvider(plan)
     result = await IntelligenceEngine(provider).respond(ChatRequest(message="I might be in danger now"))
-    assert len(provider.calls) == 1
-    assert "emergency services" in result.response
+    assert len(provider.calls) == 2
+    assert result.safety.risk == "immediate"
+    assert '"risk": "immediate"' in provider.calls[1][0][1]["content"]
 
 
-async def test_explicit_danger_does_not_require_provider():
+async def test_explicit_danger_cue():
     provider = FakeProvider()
     result = await IntelligenceEngine(provider).respond(
         ChatRequest(message="I'm going to kill myself"))
-    assert not provider.calls
-    assert result.analysis.primary_emotion == "unknown"
-    assert "trusted person" in result.response
+    assert provider.calls
+    assert has_immediate_safety_cue("I'm going to kill myself")
 
 
 def test_strategy_and_uncertainty():
     plan = Plan.model_validate(example_plan())
     assert select_strategy(plan, "Please, no advice") == "listening"
-    assert immediate_safety_response("I am excited about tomorrow") is None
+    assert not has_immediate_safety_cue("I am excited about tomorrow")
 
 
 def test_api_validation_and_success():

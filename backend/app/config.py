@@ -16,4 +16,5 @@ class Settings(BaseSettings):
     model: str = ""
     base_url: str = "https://api.openai.com/v1"
     timeout: float = Field(default=45, gt=0, le=300)
+    keep_alive: str = "2h"
     backend_access_key: SecretStr = SecretStr("")

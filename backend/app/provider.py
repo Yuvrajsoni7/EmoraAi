@@ -74,7 +74,8 @@ class OllamaProvider:
     async def stream(self, messages: list[dict[str, str]]) -> AsyncIterator[str]:
         if not self.settings.model:
             raise ProviderError("Model provider is not configured")
-        body = {"model": self.settings.model, "messages": messages, "stream": True, "keep_alive": "30m"}
+        body = {"model": self.settings.model, "messages": messages, "stream": True,
+                "keep_alive": self.settings.keep_alive}
         if self.settings.model.lower().split(":")[0] in {"qwen3", "deepseek-r1"}:
             body["think"] = False
         try:

@@ -19,7 +19,7 @@ with httpx.Client(timeout=370, trust_env=False) as client:
                 continue
             event = json.loads(line)
             if event["type"] == "delta":
-                if first is None:
+                if first is None and event["text"].strip():
                     first = time.monotonic() - start
                     print("First token", round(first, 2), "seconds", flush=True)
                 parts.append(event["text"])

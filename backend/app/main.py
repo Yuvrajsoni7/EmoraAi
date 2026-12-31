@@ -21,7 +21,7 @@ async def warm_local_model():
     try:
         async with httpx.AsyncClient(timeout=300, trust_env=False) as client:
             response = await client.post(settings.ollama_url.rstrip("/") + "/api/generate",
-                json={"model": settings.model, "keep_alive": "30m", "stream": False})
+                json={"model": settings.model, "keep_alive": settings.keep_alive, "stream": False})
             response.raise_for_status()
     except httpx.HTTPError:
         # Chat can still retry normally if the local service starts later.

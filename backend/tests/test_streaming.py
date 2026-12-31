@@ -2,6 +2,8 @@ import json
 
 from app.schemas import ChatRequest
 from app.streaming import stream_reply
+from app.streaming import recent_history
+from app.schemas import Turn
 from app.provider import ProviderError
 
 
@@ -33,8 +35,22 @@ async def test_stream_reports_provider_failure():
     assert events[0]["type"] == "error"
 
 
-async def test_standalone_greeting_does_not_wait_for_model():
-    provider = StreamingProvider(fail=True)
+async def test_standalone_greeting_is_generated_by_model():
+    provider = StreamingProvider()
     events = [json.loads(line) async for line in stream_reply(provider, ChatRequest(message="Hi!"))]
-    assert [e["type"] for e in events] == ["delta", "done"]
-    assert provider.messages is None
+    assert [e["type"] for e in events] == ["delta", "delta", "done"]
+    assert provider.messages[-1]["content"] == "Hi!"
+
+
+def test_recent_history_keeps_latest_context_within_budget():
+    turns = [Turn(role="user", content="old"), Turn(role="assistant", content="newer")]
+    assert recent_history(turns, 5) == [{"role": "assistant", "content": "newer"}]
+
+
+async def test_empty_model_output_reports_error():
+    class EmptyProvider:
+        async def stream(self, messages):
+            yield " "
+
+    events = [json.loads(line) async for line in stream_reply(EmptyProvider(), ChatRequest(message="Hello"))]
+    assert events[-1]["type"] == "error"
