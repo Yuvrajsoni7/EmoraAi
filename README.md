@@ -92,13 +92,13 @@ Public research can send standalone factual questions or derived topics to exter
 
 ## Deployment
 
-The repository contains two applications suitable for separate deployments. The [environment guide](ENVIRONMENT_SETUP.md) describes the hosted-preview configuration.
+The root `vercel.json` defines a single Vercel Services project with Next.js and FastAPI. The frontend receives the backend URL through a service binding. Its existing `/api/chat` route remains available.
 
-1. Create a backend project from this repository with root directory `backend` and the FastAPI framework.
-2. Configure a reachable model provider and the backend environment settings. A deployed function cannot access Ollama running on your personal computer through localhost.
-3. Create a frontend project with root directory `frontend` and the Next.js framework.
-4. Set `BACKEND_URL` to the deployed backend URL and configure the matching hosted-preview settings described in the guide.
-5. Deploy both projects and verify a complete conversation, including streaming, from the frontend.
+1. Import this repository into Vercel with the repository root as the root directory and the Services configuration.
+2. Configure a reachable model provider and the hosted-preview environment settings described in the [environment guide](ENVIRONMENT_SETUP.md). A deployed function cannot access Ollama on your personal computer through localhost.
+3. Deploy and verify a complete streaming conversation. Vercel supplies `BACKEND_URL` through the binding.
+
+Separate frontend and backend projects remain an option when independent deployments are preferred. In that case, configure `BACKEND_URL` explicitly on the frontend.
 
 Model inference, search and hosting can incur costs. Verify platform function duration and streaming behavior with your chosen provider before inviting users.
 

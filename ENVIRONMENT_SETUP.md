@@ -36,16 +36,13 @@ Optional `EI_BRAVE_SEARCH_KEY` enables additional public search coverage. Public
 
 ## Hosted preview
 
-Create two projects from the repository in Vercel.
+Import the repository root as one Vercel Services project. The root `vercel.json` defines the Next.js frontend and FastAPI backend. The frontend's service binding supplies `BACKEND_URL` at runtime. Public requests go to Next.js, including its chat endpoint.
 
-| Project | Root directory | Framework |
-| --- | --- | --- |
-| Backend | `backend` | FastAPI |
-| Frontend | `frontend` | Next.js |
+For independent deployments, create separate projects with roots `backend` and `frontend`, and set `BACKEND_URL` on the frontend to the deployed backend URL.
 
 Configure the backend with a reachable model service. Ollama on your own computer is not reachable through a deployed function's localhost. Set the provider variables for your chosen service.
 
-For the hosted preview, configure `EI_BACKEND_ACCESS_KEY` on the backend and the matching `BACKEND_ACCESS_KEY` on the frontend. Set `STUDIO_ACCESS_PASSWORD` and `STUDIO_SESSION_SECRET` on the frontend. Set `BACKEND_URL` to the deployed backend URL.
+For the hosted preview, configure `EI_BACKEND_ACCESS_KEY` on the backend and the matching `BACKEND_ACCESS_KEY` on the frontend. Set `STUDIO_ACCESS_PASSWORD` and `STUDIO_SESSION_SECRET` on the frontend. In a single Services project, these variables are project environment settings and the binding supplies `BACKEND_URL`.
 
 Use the environment settings for the intended deployment environment. Verify the landing page, workspace access and a complete streaming response after deployment. Shared preview access does not provide individual accounts. Confirm provider terms, privacy expectations, function duration and costs before inviting users.
 
