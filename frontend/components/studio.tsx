@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUp, BookOpen, ChevronDown, Square,
   CircleHelp, Fingerprint, LockKeyhole, Menu, MessageCircle,
   PanelLeftClose, Plus, RotateCcw, Sparkles, ThumbsUp, ThumbsDown, Sun, Moon } from "lucide-react";
@@ -13,6 +13,27 @@ const id = () => crypto.randomUUID();
 function Brand() {
   return <div className="brand"><span className="brand-mark"><span /><span /><span /></span><span>Emora<span className="brand-dot">.</span></span></div>;
 }
+
+const MessageRow = memo(function MessageRow({ message: m, onRate }: {
+  message: Message; onRate: (id: string, rating: "helpful" | "not_helpful") => void;
+}) {
+  return <article className={`message message-${m.role}`}>
+    <div className="message-avatar">{m.role === "assistant" ? <Sparkles size={17} /> : <Fingerprint size={17} />}</div>
+    <div className="message-body"><div className="message-name">{m.role === "assistant" ? "Emora" : "You"}</div>
+      <p>{m.content}</p>
+      {m.result && m.result.lookup_status !== "not_requested" && <div className="source-list">
+        <strong>Public research · {m.result.lookup_status === "partial" ? "Some sources unavailable" : m.result.lookup_status === "unavailable" ? "Unavailable" : "Search complete"}</strong>
+        {m.result.sources?.length ? <ol>{m.result.sources.map((s, i) =>
+          <li key={`${s.url}-${i}`}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a><small>{s.publisher}{s.published ? ` · ${s.published}` : ""}</small></li>)}</ol>
+          : <p>No matching sources were returned.</p>}
+      </div>}
+      {m.result && <div className="message-actions">
+        <button className={`rate-button ${m.feedback === "helpful" ? "rated" : ""}`} aria-label="Helpful response" aria-pressed={m.feedback === "helpful"} onClick={() => onRate(m.id, "helpful")}><ThumbsUp size={15} /></button>
+        <button className={`rate-button ${m.feedback === "not_helpful" ? "rated" : ""}`} aria-label="Response needs improvement" aria-pressed={m.feedback === "not_helpful"} onClick={() => onRate(m.id, "not_helpful")}><ThumbsDown size={15} /></button>
+      </div>}
+    </div>
+  </article>;
+});
 
 export function Studio() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -36,23 +57,18 @@ export function Studio() {
   const pending = useRef<AbortController | null>(null);
   const contentArea = useRef<HTMLDivElement>(null);
   const followReply = useRef(true);
+  const [showJump, setShowJump] = useState(false);
   const current = conversations.find(c => c.id === active);
   const messages = current?.messages ?? [];
-  useEffect(() => {
-    if (active && !panel) contentArea.current?.scrollTo({ top: contentArea.current.scrollHeight, behavior: "smooth" });
-  }, [active, panel, messages.length, busy]);
   const lastContent = messages.at(-1)?.content;
-  useEffect(() => {
-    if (!busy || !followReply.current) return;
-    const frame = requestAnimationFrame(() => {
-      if (contentArea.current) contentArea.current.scrollTop = contentArea.current.scrollHeight;
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [lastContent, busy]);
-  function rate(mid: string, rating: "helpful" | "not_helpful") {
+  useLayoutEffect(() => {
+    const area = contentArea.current;
+    if (area && followReply.current) area.scrollTop = area.scrollHeight;
+  }, [active, panel, messages.length, lastContent, busy]);
+  const rate = useCallback((mid: string, rating: "helpful" | "not_helpful") => {
     setConversations(prev => prev.map(c => c.id !== active ? c : { ...c, messages: c.messages.map(m =>
       m.id !== mid ? m : { ...m, feedback: m.feedback === rating ? undefined : rating }) }));
-  }
+  }, [active]);
 
   function newChat() {
     if (busy) return;
@@ -61,9 +77,10 @@ export function Studio() {
   }
   async function send() {
     const content = draft.trim();
-    if (!content || busy) return;
+    if (!content || pending.current) return;
     const cid = active ?? id();
     followReply.current = true;
+    setShowJump(false);
     const user: Message = { id: id(), role: "user", content };
     const prior = messages;
     const next = [...prior, user];
@@ -75,16 +92,25 @@ export function Studio() {
     pending.current = controller;
     const replyId = id();
     let received = "";
+    let flushTimer: ReturnType<typeof setTimeout> | undefined;
     const updateReply = (result?: ChatResult) => {
       const reply: Message = { id: replyId, role: "assistant", content: received, result };
       setConversations(prev => prev.map(c => c.id === cid ? { ...c, messages: [...next, reply] } : c));
     };
+    const flushReply = (result?: ChatResult) => {
+      if (flushTimer) clearTimeout(flushTimer);
+      flushTimer = undefined;
+      updateReply(result);
+    };
+    const scheduleReply = () => {
+      if (!flushTimer) flushTimer = setTimeout(() => flushReply(), 40);
+    };
     try {
       const res = await fetch("/api/chat", { method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: content,
-          history: prior.slice(-20).map(({ role, content }) => ({ role, content: content.slice(0, 8000) })),
-          feedback: prior.filter(m => m.feedback).slice(-10).map(m => ({ response: m.content.slice(0, 8000), rating: m.feedback })) }) });
-      if (!res.ok) throw new Error("Emora can’t reach its AI model right now. Please try again.");
+          history: prior.filter(m => m.content.trim()).slice(-20).map(({ role, content }) => ({ role, content: content.slice(0, 8000) })),
+          feedback: prior.filter(m => m.feedback && m.content.trim()).slice(-10).map(m => ({ response: m.content.slice(0, 8000), rating: m.feedback })) }) });
+      if (!res.ok) throw new Error(res.status === 422 ? "This conversation could not be sent. Please try again." : "Emora can’t reach its AI model right now. Please try again.");
       if (!res.body) throw new Error("Emora returned an empty response.");
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -101,25 +127,35 @@ export function Studio() {
           if (event.type === "error") throw new Error(event.detail);
           if (event.type === "delta") {
             received += event.text;
-            updateReply();
+            scheduleReply();
           }
           if (event.type === "done") {
             done = true;
-            updateReply({ response: received, sources: event.sources, lookup_status: event.lookup_status });
+            flushReply({ response: received, sources: event.sources, lookup_status: event.lookup_status });
           }
         }
         if (part.done) break;
       }
       if (!done) throw new Error("The response was interrupted. Please try again.");
     } catch (e) {
-      if (controller.signal.aborted) return;
+      if (received.trim()) flushReply();
+      if (controller.signal.aborted && received.trim()) return;
+      if (controller.signal.aborted) {
+        setConversations(prev => prev.map(c => c.id === cid ? { ...c, messages: prior } : c).filter(c => c.messages.length));
+        if (!prior.length) setActive(null);
+        setDraft(content);
+        return;
+      }
       setError(e instanceof Error ? e.message : "Something went wrong.");
       if (received) return;
       // Restore the draft so a failed request can be retried without duplication.
       setConversations(prev => prev.map(c => c.id === cid ? { ...c, messages: prior } : c).filter(c => c.messages.length));
       if (!prior.length) setActive(null);
       setDraft(content);
-    } finally { pending.current = null; setBusy(false); }
+    } finally {
+      if (flushTimer) clearTimeout(flushTimer);
+      pending.current = null; setBusy(false);
+    }
   }
   function openPanel(p: "privacy" | "about") { setPanel(p); setMobileNav(false); }
 
@@ -133,7 +169,7 @@ export function Studio() {
       <div className="history-list">
         {conversations.length === 0 ? <p className="empty-history">Your conversations will appear here.</p> :
           conversations.map(c => <button key={c.id} className={active === c.id ? "history-active" : ""} disabled={busy}
-            onClick={() => { setActive(c.id); setPanel(null); setError(""); setMobileNav(false); }}><MessageCircle size={15} /><span>{c.title}</span></button>)}
+            onClick={() => { followReply.current = true; setShowJump(false); setActive(c.id); setPanel(null); setError(""); setMobileNav(false); }}><MessageCircle size={15} /><span>{c.title}</span></button>)}
       </div>
       <div className="sidebar-bottom">
         <button className="workspace-profile" onClick={() => openPanel("privacy")}>
@@ -142,21 +178,13 @@ export function Studio() {
         </button>
       </div>
     </aside>
-    <main className="main" onPointerMove={e => {
-      if (e.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const bounds = e.currentTarget.getBoundingClientRect();
-      e.currentTarget.style.setProperty("--pointer-x", `${e.clientX - bounds.left}px`);
-      e.currentTarget.style.setProperty("--pointer-y", `${e.clientY - bounds.top}px`);
-    }}>
+    <main className="main">
       <header className="topbar">
         <div className="breadcrumb"><button className="menu-button icon-button" aria-label="Open navigation" onClick={() => setMobileNav(true)}><Menu size={20} /></button><strong>Emora Chat</strong></div>
         <div className="top-actions"><button className="theme-button" onClick={changeTheme} aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}>{theme === "light" ? <Moon size={17} /> : <Sun size={17} />}</button>
           <button className="session-badge" onClick={() => openPanel("privacy")}><span className="status-dot" /> Session only</button></div>
       </header>
-      <div className="content" ref={contentArea} onScroll={e => {
-        const el = e.currentTarget;
-        followReply.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
-      }}>
+      <div className="content">
         {!panel && <>
           {messages.length === 0 ? <>
             <section className="hero">
@@ -167,27 +195,25 @@ export function Studio() {
                 <p>Talk through a thought, a feeling, or a situation. We’ll take it from there.</p>
               </div>
             </section>
-          </> : <section className="thread">
+          </> : <div className="thread-pane"><div className="thread-scroll" ref={contentArea} tabIndex={0}
+            role="region" aria-label="Conversation messages" onScroll={e => {
+            const el = e.currentTarget;
+            const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+            if (followReply.current !== nearBottom) {
+              followReply.current = nearBottom;
+              setShowJump(!nearBottom);
+            }
+          }}><section className="thread">
             <div className="thread-heading"><div className="overline">CONVERSATION</div><h1>{current?.title}</h1></div>
-            {messages.map(m => <article className={`message message-${m.role}`} key={m.id}>
-              <div className="message-avatar">{m.role === "assistant" ? <Sparkles size={17} /> : <Fingerprint size={17} />}</div>
-              <div className="message-body"><div className="message-name">{m.role === "assistant" ? "Emora" : "You"}</div>
-                <p>{m.content}</p>
-                {m.result && m.result.lookup_status !== "not_requested" && <div className="source-list">
-                  <strong>Public research · {m.result.lookup_status === "partial" ? "Some sources unavailable" : m.result.lookup_status === "unavailable" ? "Unavailable" : "Search complete"}</strong>
-                  {m.result.sources?.length ? <ol>{m.result.sources.map((s, i) =>
-                    <li key={`${s.url}-${i}`}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a><small>{s.publisher}{s.published ? ` · ${s.published}` : ""}</small></li>)}</ol>
-                    : <p>No matching sources were returned.</p>}
-                </div>}
-                {m.result && <div className="message-actions">
-                  <button className={`rate-button ${m.feedback === "helpful" ? "rated" : ""}`} aria-label="Helpful response" aria-pressed={m.feedback === "helpful"} onClick={() => rate(m.id, "helpful")}><ThumbsUp size={15} /></button>
-                  <button className={`rate-button ${m.feedback === "not_helpful" ? "rated" : ""}`} aria-label="Response needs improvement" aria-pressed={m.feedback === "not_helpful"} onClick={() => rate(m.id, "not_helpful")}><ThumbsDown size={15} /></button>
-                </div>}
-              </div>
-            </article>)}
+            {messages.map(m => <MessageRow key={m.id} message={m} onRate={rate} />)}
             {busy && <div className="thinking" role="status"><span className="typing-dots"><i /><i /><i /></span>
               {messages.at(-1)?.role === "assistant" ? "Emora is replying" : "Emora is connecting"}</div>}
-          </section>}
+          </section></div>
+            {showJump && <button className="jump-latest" onClick={() => {
+              followReply.current = true; setShowJump(false);
+              if (contentArea.current) contentArea.current.scrollTop = contentArea.current.scrollHeight;
+            }}>↓ Jump to latest</button>}
+          </div>}
           <div className="composer-wrap">
             {error && <div className="error" role="alert">{error}</div>}
             <form className="composer" onSubmit={e => { e.preventDefault(); void send(); }}>

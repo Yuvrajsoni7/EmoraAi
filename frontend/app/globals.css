@@ -255,3 +255,20 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #4898ff; outli
 @media (prefers-reduced-motion: reduce) {
   .orbit, .message, .typing-dots i { animation: none; }
 }
+
+/* Keep the composer outside the independently scrolling conversation. */
+.content { overflow: hidden; }
+.content:has(.hero), .content:has(.detail-panel) { overflow-y: auto; }
+.thread-pane { position: relative; display: flex; flex: 1 1 0; min-height: 0; }
+.thread-scroll { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain;
+  overflow-anchor: none; scrollbar-width: thin; scrollbar-color: #60566f transparent; }
+.thread-scroll:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.thread { min-height: 0; }
+.content:has(.thread-pane) .composer-wrap { position: static; flex: 0 0 auto; margin: 0;
+  padding: 12px 0 4px; background: var(--paper); }
+.jump-latest { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+  border: 1px solid var(--line); border-radius: 20px; padding: 8px 14px;
+  background: var(--sidebar); color: var(--ink); box-shadow: 0 4px 16px #0005; font-size: 12px; }
+@media (max-width: 760px) {
+  .content:has(.thread-pane) { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+}

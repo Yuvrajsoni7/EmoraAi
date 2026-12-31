@@ -38,6 +38,22 @@ def recent_history(history, character_budget: int = 10000) -> list[dict[str, str
     return list(reversed(selected))
 
 
+def conversation_messages(history, message: str) -> list[dict[str, str]]:
+    """Normalize interrupted turns for model templates that expect alternating roles."""
+    turns = recent_history(history) + [{"role": "user", "content": message}]
+    normalized = []
+    for turn in turns:
+        if not turn["content"].strip():
+            continue
+        if normalized and normalized[-1]["role"] == turn["role"]:
+            normalized[-1]["content"] += "\n\n" + turn["content"]
+        else:
+            normalized.append(dict(turn))
+    if normalized and normalized[0]["role"] == "assistant":
+        normalized.pop(0)
+    return normalized
+
+
 def event(kind: str, **data) -> str:
     return json.dumps({"type": kind, **data}, ensure_ascii=False) + "\n"
 
@@ -56,11 +72,10 @@ async def stream_reply(provider: Provider, request: ChatRequest) -> AsyncIterato
     if sources:
         messages.append({"role": "system", "content": "Public source data: " + json.dumps(
             [s.model_dump() for s in sources], ensure_ascii=False)})
-    messages.extend(recent_history(request.history))
     if request.feedback:
         messages.append({"role": "system", "content": "Recent response feedback: " + json.dumps(
             [f.model_dump() for f in request.feedback], ensure_ascii=False)})
-    messages.append({"role": "user", "content": request.message})
+    messages.extend(conversation_messages(request.history, request.message))
     try:
         has_visible_text = False
         async for chunk in provider.stream(messages):

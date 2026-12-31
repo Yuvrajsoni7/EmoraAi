@@ -2,7 +2,7 @@ import json
 
 from app.schemas import ChatRequest
 from app.streaming import stream_reply
-from app.streaming import recent_history
+from app.streaming import conversation_messages, recent_history
 from app.schemas import Turn
 from app.provider import ProviderError
 
@@ -26,8 +26,7 @@ async def test_stream_returns_incremental_text_with_context():
         message="Hi", history=[{"role": "user", "content": "Earlier"}]))]
     assert [e["type"] for e in events] == ["delta", "delta", "done"]
     assert events[0]["text"] == "Hello"
-    assert provider.messages[-2]["content"] == "Earlier"
-    assert provider.messages[-1]["content"] == "Hi"
+    assert provider.messages[-1]["content"] == "Earlier\n\nHi"
 
 
 async def test_stream_reports_provider_failure():
@@ -45,6 +44,12 @@ async def test_standalone_greeting_is_generated_by_model():
 def test_recent_history_keeps_latest_context_within_budget():
     turns = [Turn(role="user", content="old"), Turn(role="assistant", content="newer")]
     assert recent_history(turns, 5) == [{"role": "assistant", "content": "newer"}]
+
+
+def test_interrupted_turns_are_merged_for_model_templates():
+    turns = [Turn(role="user", content="First question")]
+    assert conversation_messages(turns, "Follow-up") == [
+        {"role": "user", "content": "First question\n\nFollow-up"}]
 
 
 async def test_empty_model_output_reports_error():

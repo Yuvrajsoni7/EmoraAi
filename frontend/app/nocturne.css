@@ -99,6 +99,7 @@
 [data-theme="dark"] .send-button:disabled { background: #2a2533; color: #776a88; }
 [data-theme="dark"] .send-button:not(:disabled):hover { background: #d0baff; box-shadow: 0 0 20px #a77aff66; }
 [data-theme="dark"] .content:has(.thread) .composer-wrap { background: #09090bf2; backdrop-filter: blur(14px); }
+[data-theme="dark"] .content:has(.thread-pane) .composer-wrap { backdrop-filter: none; }
 [data-theme="dark"] .thread-heading { border-color: #28252f; }
 [data-theme="dark"] .overline, [data-theme="dark"] .message-name { color: #a99cc0; }
 [data-theme="dark"] .message-user .message-body { background: #1a1721; border-color: #302a3b; }
