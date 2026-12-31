@@ -1,4 +1,8 @@
 <p align="center">
+  <a href="https://emoraverse.vercel.app/"><strong>Explore Emora Studio ↗</strong></a>
+</p>
+
+<p align="center">
   <img src="./docs/assets/emora-banner.svg" alt="Emora Studio — AI with a human pulse" width="100%">
 </p>
 
