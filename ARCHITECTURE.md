@@ -1,25 +1,21 @@
 # Architecture
 
-## Decisions
-- Start with one FastAPI process and independent Python modules. Keep the engine free of HTTP and frontend dependencies.
-- Use an interchangeable asynchronous provider. The initial adapter uses the OpenAI chat completions HTTP API, with credentials exclusively on the server.
-- Analyze and plan in one structured model call, then generate a response in a second call. Validate all model output. Treat inferred emotions as tentative.
-- Use request-scoped conversation history initially. The client supplies bounded context; it is untrusted and has no authenticated ownership guarantees. Do not persist it.
-- Introduce PostgreSQL and pgvector with migrations when persistent, authenticated memory is implemented. Avoid storing sensitive inferences by default.
-- Session feedback informs subsequent responses. Add persistent reflection and user-approved preference updates after the core pipeline is verified. No autonomous training.
+## Components
 
-## Flow
-Input validation → safety screening → perception and perspective planning → strategy selection → generation. The structured plan includes the expressed viewpoint, tentative interpretations, uncertainty and explanation style. The API returns a response and a concise structured interpretation and decision. The engine never requests or exposes private reasoning traces.
+- **Web** — Next.js renders the landing experience and chat workspace. Its server route forwards chat requests to the backend and streams NDJSON events to the browser.
+- **API** — FastAPI validates requests and exposes health, streaming chat and structured chat endpoints.
+- **Providers** — An interchangeable adapter supports Ollama and OpenAI-compatible chat completions.
+- **Research** — Standalone factual questions can trigger public reference retrieval. Retrieved material is passed to the model and source links are returned to the interface.
 
-## Risks and open decisions
-- Emotional labels are hypotheses; model confidence is uncalibrated. Evaluate with multiple human annotations.
-- Keyword safety screening is incomplete. A production safety assessment requires broader evaluation and escalation design.
-- Model calls transmit conversation content to the configured provider. Obtain informed consent and disclose this before production use.
-- Choose an authentication provider, retention policy, deployment region and encryption controls before enabling accounts.
-- Provider availability and cost affect latency. Streaming and post-response jobs are deferred.
-- Demonstrating improvement over a generic prompt requires a controlled comparison, not architecture alone.
+## Request flow
 
-## Public research
-An optional public topic queries Wikipedia, Crossref and GDELT in parallel. Only the supplied topic is sent to these services. Retrieved excerpts, scholarly titles and news headlines are passed to the model as untrusted context and returned with links. News and scholarly records contain titles only. Failures are reported with partial or unavailable status.
+1. The workspace sends the message, bounded conversation history and recent explicit feedback to the Next.js chat route.
+2. The backend checks for relevant public research and explicit conversational preferences.
+3. The provider streams generated text. The service emits delta events followed by source metadata or an error event.
+4. The workspace renders the reply incrementally and displays source links separately.
 
-This retrieval path does not train or update model weights. Coverage is limited to the selected sources and may be incomplete or biased. Search results require verification. Production deployment needs source terms, attribution, freshness, privacy and capacity review.
+The structured chat endpoint uses a separate perception and planning pipeline before generating a response. Its interpretation fields are hypotheses and confidence scores are uncalibrated.
+
+## State and limitations
+
+Conversation state is held in the workspace's client state. There is no persistent account history or autonomous training. Provider latency, model size and research requests affect response time. Model and research services may receive request content as described in [Environment setup](ENVIRONMENT_SETUP.md).

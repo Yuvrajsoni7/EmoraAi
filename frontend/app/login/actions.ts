@@ -7,7 +7,7 @@ export async function login(form: FormData) {
   const password = form.get("password");
   if (typeof password !== "string" || !passwordMatches(password)) redirect("/login?error=1");
   await setSession();
-  redirect("/");
+  redirect("/chat");
 }
 
 export async function logout() {

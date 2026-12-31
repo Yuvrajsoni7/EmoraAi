@@ -1,19 +1,21 @@
-# EmoraAi product principles
-
-## Public knowledge
-Users may opt into a public-topic lookup. Initial sources cover encyclopedia excerpts, scholarly metadata and indexed news headlines. Personal conversation text stays out of these lookup requests. Sources can be incomplete, outdated or biased. The application does not train a model from the web.
+# Product principles
 
 ## Purpose
-Help people understand information, explore their own perspectives and make informed decisions. Adapt explanations to the question and the preferences people choose to express.
+
+Help people understand information, explore their perspectives and make informed decisions. Adapt explanations to expressed needs and preferences.
+
+## Emotional context
+
+Treat interpretations as possibilities. Respect corrections, avoid assuming hidden motives and make room for the user to define their own experience. Emora does not diagnose or replace professional care.
+
+## Public knowledge
+
+Factual questions may trigger public research. Sources can be incomplete, outdated or biased. Display links separately so users can inspect them. The application does not train model weights from retrieved material.
 
 ## Access
-The product has no user-facing credits or per-message purchases. Model hosting and inference still have operating costs. Funding and capacity planning remain deployment decisions. Communicate service availability clearly if capacity is limited.
 
-## Perspective and emotion
-Treat expressed opinions as the user's own account. Offer tentative interpretations only when useful and invite corrections. Distinguish factual claims from opinions and consider other views fairly. Avoid assuming private beliefs, sensitive traits or diagnoses.
-
-## Explanations
-Choose direct explanations, steps, examples, comparisons or exploration according to the request. Respect requests for listening or concise answers. Feedback can change the approach within the current conversation.
+The interface has no per-message credit system. Model hosting, research and infrastructure still have operating costs. Availability depends on deployment resources.
 
 ## Evaluation
-Review synthetic cases for faithful summaries, unsupported assumptions, respect for corrections and useful explanations. Model outputs require human evaluation before claims of high emotional intelligence can be supported.
+
+Review responses for fidelity to the user's words, usefulness, uncertainty and respect for corrections. Model confidence is uncalibrated. Human evaluation is necessary before making strong performance claims.

@@ -10,6 +10,7 @@ node_modules/
 .next/
 .next-preview/
 .next-local/
+.next-verify/
 .pnpm-store/
 *.tsbuildinfo
 frontend/next-env.d.ts

@@ -1,0 +1,160 @@
+/* The introduction lives on its own visual layer above the homepage. */
+.landing .experience-overlay { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; }
+.landing .tour-overlay {
+  padding: 20px; background: #120a17bd; backdrop-filter: blur(16px);
+  animation: experience-fade .25s ease-out both;
+}
+.landing .tour-dialog {
+  position: relative; display: grid; grid-template-columns: .88fr 1.12fr;
+  width: min(900px, 100%); max-height: 90dvh; overflow: auto; padding: 0;
+  border: 1px solid #764767; border-radius: 26px; outline: none;
+  background: linear-gradient(145deg, #271727, #160f1c 65%);
+  box-shadow: 0 35px 110px #000a, 0 0 70px #d76fa52b, inset 0 1px #ffdded28;
+  animation: experience-dialog-in .45s cubic-bezier(.16,1,.3,1) both;
+}
+.landing .tour-close {
+  position: absolute; z-index: 3; right: 16px; top: 16px; width: 34px; height: 34px;
+  display: grid; place-items: center; border: 1px solid #634258; border-radius: 11px;
+  color: #e0c2d5; background: #301e30; transition: background .2s, transform .2s;
+}
+.landing .tour-close:hover { transform: rotate(8deg); background: #4a2940; }
+.tour-visual {
+  position: relative; min-height: 420px; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(ellipse at 48% 42%, #a3558b79, transparent 57%),
+    linear-gradient(155deg, #47233e, #26172f 58%, #1b1024);
+  border-right: 1px solid #76476770; animation: experience-fade .35s both;
+}
+.tour-visual::before {
+  content: ""; position: absolute; inset: 0; opacity: .4;
+  background-image: radial-gradient(#ffbcdf 1px, transparent 1.5px), radial-gradient(#d7a3ff .8px, transparent 1.2px);
+  background-size: 43px 47px, 71px 67px; background-position: 8px 9px, 26px 29px;
+  mask-image: radial-gradient(ellipse, #000, transparent 78%);
+}
+.tour-visual-bloom {
+  position: absolute; inset: 12%; border-radius: 50%; filter: blur(23px);
+  background: radial-gradient(ellipse, #ff82b84a, #b767d121 45%, transparent 70%);
+  animation: visual-bloom 4s ease-in-out infinite;
+}
+.tour-illustration { width: min(100%, 370px); height: auto; position: relative; overflow: visible; }
+.illustration-object {
+  transform-box: fill-box; transform-origin: center;
+  animation: illustration-float 5s ease-in-out infinite;
+  filter: drop-shadow(0 10px 12px #35142b77);
+}
+.illustration-orbits { transform-origin: 180px 180px; animation: illustration-orbit 9s ease-in-out infinite; }
+.illustration-stars { animation: visual-bloom 2.8s ease-in-out infinite; }
+.tour-visual-index {
+  position: absolute; bottom: 20px; left: 22px; font: 600 9px "Cascadia Code", Consolas, monospace;
+  letter-spacing: 1.6px; color: #e7a9cb;
+}
+.tour-main { min-width: 0; display: flex; flex-direction: column; padding: 30px clamp(22px, 3vw, 42px) 25px; }
+.tour-overline {
+  display: flex; align-items: center; gap: 10px; padding-right: 32px; color: #c59bb9;
+  font: 600 9px "Cascadia Code", Consolas, monospace; letter-spacing: 1.35px;
+}
+.tour-overline span { margin-left: auto; color: #ebacd0; white-space: nowrap; }
+.tour-content { flex: 1; padding: 28px 0 20px; animation: experience-content-in .35s ease-out both; }
+.tour-content .section-index { font-size: 9px; color: #edaed1; }
+.tour-content .section-index span { background: #f29ac6; box-shadow: 0 0 10px #ee80ba; }
+.tour-content h2 {
+  font: 400 clamp(32px, 3.5vw, 49px)/1.06 Georgia, "Times New Roman", serif;
+  letter-spacing: -.065em; color: #fff0f5; margin: 13px 0 15px;
+}
+.tour-content > p, .tour-use p { font-size: 15px; line-height: 1.65; color: #cfbdce; margin: 0; }
+.tour-use {
+  margin-top: 20px; padding: 13px 15px; border: 1px solid #603a55; border-radius: 13px;
+  background: linear-gradient(120deg, #4a243b75, #2e1b3580);
+}
+.tour-use small { display: block; margin-bottom: 5px; color: #eba9ce; font: 600 9px Consolas, monospace; letter-spacing: 1.4px; }
+.tour-use p { font-size: 13px; color: #cdb3c8; line-height: 1.55; }
+.tour-footer, .tour-buttons, .tour-dots { display: flex; align-items: center; }
+.tour-footer { justify-content: space-between; gap: 10px; padding-top: 17px; border-top: 1px solid #ffffff19; }
+.tour-dots, .tour-buttons { gap: 7px; }
+.landing .tour-dots button {
+  border: 0; padding: 0; width: 9px; height: 9px; border-radius: 20px; background: #66465f;
+  transition: width .25s, background .25s, box-shadow .25s;
+}
+.landing .tour-dots button.current { width: 25px; background: #f2a0c9; box-shadow: 0 0 12px #e88abc85; }
+.landing .tour-back, .landing .tour-next {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 11px;
+  min-height: 39px; padding: 8px 12px; font-size: 14px; font-weight: 650;
+}
+.landing .tour-back { border: 1px solid #68435c; background: #302032; color: #e5bfd6; }
+.landing .tour-next {
+  border: 1px solid #ffc5df; background: linear-gradient(120deg, #ffd1df, #e99acb 60%, #c494e3);
+  color: #30132a; transition: transform .2s, box-shadow .2s;
+}
+.landing .tour-next:hover { transform: translateY(-2px); box-shadow: 0 0 22px #ed86bd55; }
+
+/* A single, finite flight through the heart tunnel. */
+.landing .portal-overlay { overflow: hidden; background: #100916; animation: experience-fade .2s both; }
+.landing .portal-scene { position: absolute; inset: 0; overflow: hidden; outline: none; }
+.entrance-scene, .entrance-bloom, .entrance-stars { position: absolute; inset: 0; pointer-events: none; }
+.entrance-scene { overflow: hidden; perspective: 850px; background: radial-gradient(ellipse at center, #542344, #241128 46%, #100916 80%); }
+.entrance-bloom {
+  background: radial-gradient(ellipse at center, #ffb4d568, #db6aae38 28%, transparent 62%);
+  animation: entrance-bloom 2.4s ease-out both;
+}
+.entrance-stars i {
+  position: absolute; top: var(--star-y); left: var(--star-x); width: 3px; height: 3px;
+  border-radius: 50%; background: #ffd7e9; box-shadow: 0 0 9px #ffa6d1;
+  animation: entrance-star 1.9s ease-out both; animation-delay: var(--star-delay);
+}
+.entrance-depth { position: absolute; top: 50%; left: 50%; transform-style: preserve-3d; }
+.entrance-layer {
+  position: absolute; width: min(63vmin, 650px); height: min(63vmin, 650px);
+  left: calc(min(63vmin, 650px) / -2); top: calc(min(63vmin, 650px) / -2);
+  overflow: visible; fill: none; stroke: #ffacd5; stroke-width: 1.5;
+  filter: drop-shadow(0 0 7px #fa7dbf);
+  animation: heart-tunnel 1.65s cubic-bezier(.38,.03,.65,.9) both;
+  animation-delay: calc(var(--layer) * .043s);
+}
+.entrance-layer:nth-child(3n) { stroke: #c28bff; }
+.entrance-center {
+  position: absolute; top: 44%; left: 50%; width: min(22vmin, 190px); height: min(22vmin, 190px);
+  transform: translate(-50%, -50%); animation: entrance-heart 2.2s ease-in both;
+  filter: drop-shadow(0 0 18px #ff7fbe);
+}
+.entrance-center svg { width: 100%; height: 100%; fill: #f19bca; stroke: #ffd8eb; stroke-width: 2; }
+.landing .portal-caption {
+  position: absolute; top: auto; left: 0; right: 0; bottom: 11%; display: grid; align-content: normal; justify-items: center; gap: 7px;
+  color: #ffe7f2; animation: entrance-caption 2.3s both; text-align: center;
+}
+.portal-caption-kicker { font: 600 10px Consolas, monospace; letter-spacing: 2.2px; color: #f1a9ce; }
+.portal-caption strong { font: italic 400 clamp(26px, 4vw, 48px) Georgia, serif; letter-spacing: -.05em; }
+@keyframes experience-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes experience-dialog-in { from { opacity: 0; transform: translateY(22px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes experience-content-in { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+@keyframes visual-bloom { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+@keyframes illustration-float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
+@keyframes illustration-orbit { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+@keyframes heart-tunnel {
+  0% { opacity: 0; transform: translateZ(-900px) rotateZ(-18deg) scale(.7); }
+  17% { opacity: .9; }
+  75% { opacity: .85; }
+  100% { opacity: 0; transform: translateZ(430px) rotateZ(18deg) scale(1.6); }
+}
+@keyframes entrance-bloom { 0% { opacity: 0; transform: scale(.65); } 35% { opacity: 1; } 100% { opacity: .35; transform: scale(1.5); } }
+@keyframes entrance-star { 0% { opacity: 0; transform: scale(.5); } 35% { opacity: 1; } 100% { opacity: 0; transform: scale(2.5); } }
+@keyframes entrance-heart {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
+  25%, 55% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); }
+}
+@keyframes entrance-caption { 0%, 100% { opacity: 0; } 20%, 75% { opacity: 1; } }
+@media (max-width: 680px) {
+  .landing .tour-overlay { padding: 12px; }
+  .landing .tour-dialog { grid-template-columns: 1fr; max-height: 92dvh; border-radius: 20px; }
+  .tour-visual { min-height: 170px; height: 185px; border-right: 0; border-bottom: 1px solid #76476770; }
+  .tour-illustration { width: 185px; }
+  .tour-visual-index { bottom: 10px; left: 13px; font-size: 8px; }
+  .tour-main { padding: 18px 19px; }
+  .tour-content { padding: 17px 0 15px; }
+  .tour-content h2 { font-size: 31px; margin: 9px 0; }
+  .tour-content > p { font-size: 14px; }
+  .tour-use { margin-top: 12px; padding: 10px 12px; }
+  .landing .tour-close { top: 10px; right: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing .entrance-scene, .landing .entrance-layer, .landing .entrance-center { animation: none !important; }
+}

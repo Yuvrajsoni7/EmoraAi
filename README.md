@@ -1,58 +1,138 @@
-# Emora Studio
+<p align="center">
+  <img src="./docs/assets/emora-banner.svg" alt="Emora Studio — AI with a human pulse" width="100%">
+</p>
 
-An experimental emotional intelligence workspace with a modular Python engine and a Next.js conversation studio.
+<p align="center">
+  <a href="https://github.com/Yuvrajsoni7/EmoraAi/actions/workflows/ci.yml"><img src="https://github.com/Yuvrajsoni7/EmoraAi/actions/workflows/ci.yml/badge.svg" alt="Verification status"></a>
+  <img src="https://img.shields.io/badge/Frontend-Next.js-241526?style=flat" alt="Next.js">
+  <img src="https://img.shields.io/badge/Backend-FastAPI-713d70?style=flat" alt="FastAPI">
+  <img src="https://img.shields.io/badge/Engine-Python%203.11%2B-995c91?style=flat" alt="Python 3.11+">
+</p>
 
-The product aims for credit-free access and context-aware explanations. See [Product principles](PRODUCT_PRINCIPLES.md) for the intended experience and infrastructure considerations.
+<p align="center">
+  <a href="#overview">Overview</a> · <a href="#features">Features</a> · <a href="#quick-start">Quick start</a> · <a href="#configuration">Configuration</a> · <a href="#deployment">Deployment</a> · <a href="#development">Development</a>
+</p>
 
-## What works
+## Overview
 
-- Contextual chat with validated, tentative emotional interpretations and response strategies.
-- A responsive studio with session-only conversations, interpretation views and privacy controls.
-- A provider adapter, initial safety assessment and synthetic backend tests.
-- A shared-password gate for hosted previews. Individual accounts and persistent memory are planned.
+Emora is an experimental conversational studio designed around emotional context and human perspective. It combines a distinct animated web experience with a Python intelligence service and a streaming chat workspace.
 
-Emotional interpretations are fallible. Confidence values are uncalibrated model estimates. This system does not diagnose or provide professional mental health care.
+Emora adapts to what people express, respects their preferences and leaves room for correction. Emotional interpretations are tentative. Emora cannot know someone's internal state or provide a clinical diagnosis.
 
-## Run locally
+## Features
 
-Install Python 3.11+ and Node.js 22.13+. From the repository root, in PowerShell:
+- **Human-centered conversation** — contextual replies that account for expressed needs, uncertainty and corrections.
+- **Streaming responses** — visible text arrives as the model generates it.
+- **Public research** — factual questions can use reference sources, with links displayed alongside answers. Coverage and freshness vary.
+- **Immersive interface** — animated WebGL heart, ambient graphics, feature introduction and a separate conversation workspace.
+- **Credit-free experience** — no user-facing per-message credit counter. Model hosting and external services can still cost money.
+- **Flexible providers** — run a local Ollama model or configure an OpenAI-compatible provider.
 
-    python -m venv .venv
-    .\.venv\Scripts\Activate.ps1
-    python -m pip install -e "./backend[dev]"
-    Copy-Item backend/.env.example backend/.env
-    python -m uvicorn app.main:app --app-dir backend --reload
+## Quick start
 
-Set EI_API_KEY and EI_MODEL in backend/.env first. Use a model that supports strict JSON schema responses through the chat completions API. A trusted OpenAI-compatible endpoint can be set with EI_BASE_URL.
+### Prerequisites
 
-In a second terminal:
+- Python 3.11 or newer
+- Node.js 22 and pnpm 11.25.0
+- Ollama with a model installed, or an OpenAI-compatible provider and API key
 
-    Set-Location frontend
-    corepack enable
-    pnpm install --frozen-lockfile
-    pnpm dev
+### 1. Start the backend
 
-Open http://localhost:3000. Local development permits access without a password unless STUDIO_ACCESS_PASSWORD is set. The browser calls the Next.js server, which forwards requests to the backend at http://127.0.0.1:8000.
+From the repository root in PowerShell
 
-## GitHub and Vercel
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e "./backend[dev]"
+Copy-Item backend/.env.example backend/.env
+```
 
-Create your GitHub repository yourself, then push this folder to it. No remote or deployment has been created by this project.
+The example uses Ollama with `qwen3:4b-instruct`. Start Ollama and install the model if it is not already available.
 
-Create two Vercel projects from the same GitHub repository using the root directories below. This uses Vercel's monorepo support.
+```powershell
+ollama pull qwen3:4b-instruct
+python -m uvicorn app.main:app --app-dir backend --reload
+```
 
-1. Backend project — root directory `backend`, framework FastAPI. Set EI_API_KEY, EI_MODEL and EI_BACKEND_ACCESS_KEY in the project environment. Use a long random value for the access key. Deploy and copy the backend URL.
-2. Frontend project — root directory `frontend`, framework Next.js. Set BACKEND_URL to the backend URL, BACKEND_ACCESS_KEY to the same random key, STUDIO_ACCESS_PASSWORD to a strong shared password and STUDIO_SESSION_SECRET to a separate long random value. Deploy.
-3. Configure environment variables for each intended environment. Preview deployments need their own values and backend URL. Restrict access and configure rate limits in Vercel before sharing. The shared password is suitable for a small controlled preview and does not provide individual account isolation.
+For a hosted model, change the provider settings in `backend/.env` before starting the service. See [Configuration](#configuration).
 
-The backend refuses chat requests without a matching key on Vercel. The frontend requires its access settings in production. Messages are sent to the configured model provider. Review provider retention and consent requirements before inviting users.
+### 2. Start the frontend
 
-See [Vercel monorepos](https://vercel.com/docs/monorepos) and [FastAPI deployment](https://vercel.com/docs/frameworks/backend/fastapi).
+In a second terminal from the repository root
 
-## Verify
+```powershell
+Set-Location frontend
+corepack enable
+pnpm install --frozen-lockfile
+pnpm dev
+```
 
-    python -m pytest backend/tests
-    Set-Location frontend
-    pnpm typecheck
-    pnpm build
+Open **http://localhost:3000** for the landing page or **http://localhost:3000/chat** for the workspace. The API is available at **http://127.0.0.1:8000/docs**.
 
-Tests use a fake provider. A live model call requires credentials and may incur costs. See [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) and [API_SPECIFICATION.md](API_SPECIFICATION.md) for scope and open risks.
+## Configuration
+
+Copy the example environment files and set values for your environment. Keep local environment files out of version control.
+
+| Variable | Location | Purpose |
+| --- | --- | --- |
+| `EI_PROVIDER` | Backend | `ollama` or `openai` |
+| `EI_MODEL` | Backend | Model name supported by your provider |
+| `EI_OLLAMA_URL` | Backend | Ollama service URL |
+| `EI_API_KEY` | Backend | API key for the OpenAI-compatible provider |
+| `EI_BASE_URL` | Backend | OpenAI-compatible API base URL |
+| `EI_TIMEOUT` / `EI_KEEP_ALIVE` | Backend | Request timeout and Ollama model retention |
+| `EI_BRAVE_SEARCH_KEY` | Backend | Optional Brave Search integration |
+| `BACKEND_URL` | Frontend | Backend service URL |
+| `EI_BACKEND_ACCESS_KEY` / `BACKEND_ACCESS_KEY` | Backend / frontend | Matching hosted-preview access settings |
+| `STUDIO_ACCESS_PASSWORD` / `STUDIO_SESSION_SECRET` | Frontend | Shared hosted-preview access settings |
+
+The browser sends chat requests through the Next.js server. Local development defaults to the backend at `http://127.0.0.1:8000`. Production requires explicit configuration.
+
+Public research can send standalone factual questions or derived topics to external reference services. A heuristic skips personal-looking questions and can miss sensitive information. Model providers receive conversation content. Review provider terms and privacy expectations before sharing the service.
+
+## Deployment
+
+The repository contains two applications suitable for separate deployments. The [environment guide](ENVIRONMENT_SETUP.md) describes the hosted-preview configuration.
+
+1. Create a backend project from this repository with root directory `backend` and the FastAPI framework.
+2. Configure a reachable model provider and the backend environment settings. A deployed function cannot access Ollama running on your personal computer through localhost.
+3. Create a frontend project with root directory `frontend` and the Next.js framework.
+4. Set `BACKEND_URL` to the deployed backend URL and configure the matching hosted-preview settings described in the guide.
+5. Deploy both projects and verify a complete conversation, including streaming, from the frontend.
+
+Model inference, search and hosting can incur costs. Verify platform function duration and streaming behavior with your chosen provider before inviting users.
+
+## Development
+
+```powershell
+python -m pytest backend/tests
+Set-Location frontend
+pnpm typecheck
+pnpm build
+```
+
+The backend tests use synthetic inputs and fake providers. Live model benchmarks are opt-in and may incur usage costs. See [Evaluation](EVALUATION.md) for the review process.
+
+### Repository map
+
+| Path | Contents |
+| --- | --- |
+| `frontend/app` | Next.js routes, server endpoints and styles |
+| `frontend/components` | Landing experience, 3D graphics and chat studio |
+| `backend/app` | FastAPI, model adapters, conversation and research modules |
+| `backend/tests` | Automated backend tests and synthetic scenarios |
+| `docs/assets` | Project artwork |
+| `.github/workflows` | Automated verification |
+
+### Further reading
+
+- [Architecture](ARCHITECTURE.md) — components and request flow
+- [API specification](API_SPECIFICATION.md) — endpoints and response formats
+- [Environment setup](ENVIRONMENT_SETUP.md) — local and hosted configuration
+- [Product principles](PRODUCT_PRINCIPLES.md) — intended behavior and limitations
+- [Evaluation](EVALUATION.md) — quality and latency assessment
+- [Roadmap](DEVELOPMENT_ROADMAP.md) — current scope and future work
+
+## Project status
+
+Emora is an evolving prototype. Conversations are session-only, and shared preview access does not provide individual accounts. Model availability, response speed and research coverage depend on deployment resources. Claims about emotional intelligence require ongoing human evaluation.

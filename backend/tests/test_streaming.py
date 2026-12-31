@@ -2,7 +2,7 @@ import json
 
 from app.schemas import ChatRequest
 from app.streaming import stream_reply
-from app.streaming import conversation_messages, recent_history
+from app.streaming import CitationFilter, conversation_messages, recent_history
 from app.schemas import Turn
 from app.provider import ProviderError
 
@@ -59,3 +59,11 @@ async def test_empty_model_output_reports_error():
 
     events = [json.loads(line) async for line in stream_reply(EmptyProvider(), ChatRequest(message="Hello"))]
     assert events[-1]["type"] == "error"
+
+
+def test_citation_filter_handles_split_markers_and_preserves_links():
+    chunks = ["A fact ", "[", "1", "]", ". Another ", "[2]", " example. ",
+              "array[1] and ", "[3]", "(https://example.org)"]
+    citations = CitationFilter()
+    result = "".join(citations.feed(chunk) for chunk in chunks) + citations.feed("", final=True)
+    assert result == "A fact. Another example. array[1] and [3](https://example.org)"

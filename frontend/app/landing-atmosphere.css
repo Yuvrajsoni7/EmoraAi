@@ -1,0 +1,65 @@
+/* Ambient light stays behind the content and never intercepts input. */
+.landing .landing-atmosphere {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden;
+  pointer-events: none; opacity: .8;
+}
+.landing .aurora-cloud {
+  position: absolute; border-radius: 50%; filter: blur(65px);
+  will-change: transform; mix-blend-mode: screen;
+}
+.cloud-rose {
+  width: 58vw; height: 45vh; top: 4%; right: -16%;
+  background: radial-gradient(ellipse, #e5539752, #a32b7026 45%, transparent 73%);
+  animation: cloud-rose-drift 18s ease-in-out infinite alternate;
+}
+.cloud-violet {
+  width: 55vw; height: 44vh; bottom: -16%; left: -15%;
+  background: radial-gradient(ellipse, #8355d84d, #7047b32b 45%, transparent 73%);
+  animation: cloud-violet-drift 22s ease-in-out infinite alternate;
+}
+.cloud-peach {
+  width: 35vw; height: 30vh; top: 34%; left: 34%;
+  background: radial-gradient(ellipse, #e98b8130, transparent 72%);
+  animation: cloud-rose-drift 24s ease-in-out -8s infinite alternate-reverse;
+}
+.atmosphere-ribbons, .heart-orbits { position: absolute; inset: 0; width: 100%; height: 100%; }
+.atmosphere-ribbons { opacity: .65; }
+.ribbon-drift { animation: ribbon-drift 15s ease-in-out infinite alternate; }
+.ambient-stars circle { animation: ambient-twinkle 4s ease-in-out infinite; }
+.landing .landing-header, .landing .landing-hero, .landing .capability-section, .landing .landing-footer {
+  position: relative; z-index: 1;
+}
+.landing .landing-hero { isolation: isolate; }
+.landing .heart-stage {
+  transform: translate(calc(var(--pointer-x, 0) * 9px), calc(var(--pointer-y, 0) * 7px));
+  transition: transform .35s ease-out;
+}
+.heart-orbits { overflow: visible; pointer-events: none; }
+.heart-orbit-lines { filter: drop-shadow(0 0 4px #e88ac7); animation: orbit-bloom 7s ease-in-out infinite; }
+.orbit-particles { filter: drop-shadow(0 0 5px #ff9bd9) drop-shadow(0 0 10px #ae72ff); }
+.landing .stage-glow {
+  background: radial-gradient(ellipse, #f276b473 0%, #bd509044 32%, #8047b529 53%, transparent 73%);
+  animation: heart-bloom 4.8s ease-in-out infinite;
+}
+.landing .heart-aura { pointer-events: none; }
+.landing .heart-art { filter: drop-shadow(0 0 15px #d85ea52e); }
+.landing .landing-copy h1 span {
+  background-size: 220% 100%;
+  background-image: linear-gradient(110deg, #ffd3e0, #f49cc9 30%, #c48df1 56%, #ffd3e0 85%);
+  animation: text-light 8s ease-in-out infinite alternate;
+}
+.landing .enter-button { animation: button-glow 4s ease-in-out infinite; }
+@keyframes cloud-rose-drift { from { transform: translate(-5%, -4%) scale(.95); } to { transform: translate(9%, 12%) scale(1.18); } }
+@keyframes cloud-violet-drift { from { transform: translate(-3%, 0) scale(1); } to { transform: translate(16%, -14%) scale(1.16); } }
+@keyframes ribbon-drift { from { transform: translate(-18px, 10px); opacity: .55; } to { transform: translate(18px, -20px); opacity: 1; } }
+@keyframes ambient-twinkle { 0%, 100% { opacity: .18; } 50% { opacity: .85; } }
+@keyframes orbit-bloom { 0%, 100% { opacity: .45; } 50% { opacity: .95; } }
+@keyframes heart-bloom { 0%, 15%, 35%, 100% { opacity: .7; transform: scale(.98); } 23% { opacity: 1; transform: scale(1.055); } 28% { opacity: .88; transform: scale(1.02); } }
+@keyframes text-light { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@keyframes button-glow { 0%, 100% { box-shadow: 0 0 26px #ed79b240, inset 0 1px #ffffff80; } 50% { box-shadow: 0 0 38px #ed79b268, inset 0 1px #ffffff80; } }
+@media (prefers-reduced-motion: reduce) {
+  .landing .landing-atmosphere { display: none; }
+  .landing .heart-stage { transform: none; transition: none; }
+  .heart-orbit-lines, .landing .stage-glow, .landing .landing-copy h1 span, .landing .enter-button { animation: none !important; }
+  .orbit-particles { display: none; }
+}

@@ -5,7 +5,7 @@ import { login } from "./actions";
 export const dynamic = "force-dynamic";
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  if (await hasAccess()) redirect("/");
+  if (await hasAccess()) redirect("/chat");
   const { error } = await searchParams;
   return <main className="login-page"><div className="login-card">
     <div className="overline">EMORA STUDIO</div>

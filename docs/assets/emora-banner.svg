@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">Emora Studio</title>
+  <desc id="desc">A luminous pink and violet heart beside the Emora wordmark.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#130d1b"/><stop offset=".6" stop-color="#29172c"/><stop offset="1" stop-color="#170f21"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#c654a4" stop-opacity=".48"/><stop offset="1" stop-color="#c654a4" stop-opacity="0"/></radialGradient>
+    <linearGradient id="heart" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#ffd1e5"/><stop offset=".22" stop-color="#e783be"/><stop offset=".52" stop-color="#a65bc2"/><stop offset=".8" stop-color="#783b89"/><stop offset="1" stop-color="#f79acb"/></linearGradient>
+    <linearGradient id="shine" x2=".85" y2="1"><stop stop-color="#fff0f8" stop-opacity=".8"/><stop offset="1" stop-color="#ffd0ee" stop-opacity="0"/></linearGradient>
+    <linearGradient id="type"><stop stop-color="#ffd0e2"/><stop offset="1" stop-color="#c694f4"/></linearGradient>
+    <pattern id="stars" width="79" height="67" patternUnits="userSpaceOnUse"><circle cx="17" cy="21" r="1" fill="#f1a3d1" opacity=".42"/><circle cx="58" cy="53" r=".7" fill="#bba1ff" opacity=".5"/></pattern>
+  </defs>
+  <rect width="1200" height="360" rx="22" fill="url(#bg)"/>
+  <rect width="1200" height="360" rx="22" fill="url(#stars)"/>
+  <ellipse cx="929" cy="178" rx="275" ry="180" fill="url(#glow)"/>
+  <g fill="none" stroke="#e69acb" opacity=".32">
+    <ellipse cx="930" cy="180" rx="210" ry="75" transform="rotate(-20 930 180)"/>
+    <ellipse cx="930" cy="180" rx="190" ry="102" transform="rotate(23 930 180)" stroke-dasharray="2 7"/>
+  </g>
+  <path d="M930 303 C908 284 796 215 796 131 C796 61 883 51 930 113 C977 51 1064 61 1064 131 C1064 215 952 284 930 303Z" fill="url(#heart)" stroke="#ffc7e3" stroke-width="2"/>
+  <path d="M806 133 C810 72 879 66 916 115 C865 91 832 103 806 133Z" fill="url(#shine)"/>
+  <path d="M944 117 C986 68 1049 74 1055 130 C1031 101 985 94 944 117Z" fill="url(#shine)" opacity=".7"/>
+  <path d="M821 197 Q863 255 930 291 Q1002 241 1038 193" fill="none" stroke="#ffc1e2" opacity=".6" stroke-width="2"/>
+  <g fill="#ffc6e4"><circle cx="761" cy="205" r="3"/><circle cx="1106" cy="125" r="2"/><path d="M784 75 l2 7 7 2 -7 2 -2 7 -2-7 -7-2 7-2Z"/></g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="62" y="75" fill="#efa6d0" font-size="13" font-weight="700" letter-spacing="3">EMOTIONAL INTELLIGENCE STUDIO</text>
+    <text x="58" y="180" fill="#fff0f6" font-size="91" font-weight="700" letter-spacing="-6">Emora<tspan fill="#f39cc9">.</tspan></text>
+    <text x="63" y="238" fill="url(#type)" font-family="Georgia, serif" font-size="36" font-style="italic">AI with a human pulse.</text>
+    <text x="64" y="292" fill="#c7afc4" font-size="17">Context-aware conversation, built around people.</text>
+  </g>
+</svg>

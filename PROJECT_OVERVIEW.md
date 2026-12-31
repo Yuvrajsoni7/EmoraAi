@@ -1,12 +1,17 @@
-# Emotional Intelligence System
+# Project overview
 
-An independently reusable, uncertainty-aware conversational intelligence engine, initially delivered through a web API and later a Next.js application. It interprets expressed language, considers context, selects a response strategy and supports user corrections. It cannot know internal emotional states or diagnose conditions.
+Emora Studio is an experimental conversational application focused on human perspective, emotional context and useful explanations.
 
-## Repository inspection
-The repository was empty apart from Git metadata, with no commits, code, dependencies or existing UI to preserve. The project starts with a Python backend and documentation.
+## Current experience
 
-## Scope
-The initial milestone is a stateless, testable Phase 1 API with a configurable model provider. Persistent accounts, memory, reflection and the full web interface remain future milestones. The application must not be exposed publicly before authentication, rate limiting and privacy controls are implemented.
+The Next.js application opens with an animated landing page, a feature introduction and a transition into the chat workspace. The workspace streams responses and keeps conversations in the current browser session.
 
-## Success measures
-Validate structured outputs, uncertainty handling, strategy selection, failure behavior and context use on synthetic cases. Compare against a generic prompt using human review before claiming improved emotional intelligence.
+The FastAPI service supports Ollama and OpenAI-compatible providers. The streaming path uses a context-aware prompt, explicit preference guidance and optional public research. A separate structured endpoint returns validated interpretations and response decisions.
+
+## Boundaries
+
+Emora cannot directly observe feelings or diagnose conditions. Interpretations are tentative. Public sources may be incomplete or outdated. No model training takes place during chat.
+
+## Success criteria
+
+Evaluate helpfulness, fidelity to the user's words, responsiveness to corrections, unsupported assumptions and latency using synthetic cases and human review. See [Evaluation](EVALUATION.md).

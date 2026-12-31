@@ -18,3 +18,4 @@ class Settings(BaseSettings):
     timeout: float = Field(default=45, gt=0, le=300)
     keep_alive: str = "2h"
     backend_access_key: SecretStr = SecretStr("")
+    brave_search_key: SecretStr = SecretStr("")
